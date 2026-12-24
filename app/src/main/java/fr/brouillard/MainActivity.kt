@@ -38,7 +38,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        stats.text = "🧭 ${Rues.liste.size} tronçons   🪙 ${Game.coins(this)}"
+        stats.text = "🧭 ${Rues.liste.size} tronçons   🪙 ${Game.coins(this)}" + if (Rues.etat.isEmpty()) "" else "\n${Rues.etat}"
         track.text = if (TrackingService.running) "⏹ Arrêter" else "▶ Explorer"
         track.background = pill(if (TrackingService.running) 0xFFC62828.toInt() else 0xFF2E7D32.toInt())
         fog.invalidate()
@@ -67,9 +67,9 @@ class MainActivity : Activity() {
                 track.postDelayed({ refresh() }, 300)
             } else { follow = true; start() }
         }
-        val menu = LinearLayout(this)
-        fun item(label: String, action: () -> Unit) = menu.addView(button(label, action = action),
-            LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
+        val menu = LinearLayout(this).apply { isBaselineAligned = false }
+        fun item(label: String, action: () -> Unit) = menu.addView(button(label.replace(" ", "\n"), action = action),
+            LinearLayout.LayoutParams(0, dp(60), 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
         item("🗺 Cartes") { mapView.getMapAsync { m -> Cartes.show(this, styleUrl, m.projection.visibleRegion.latLngBounds, m.cameraPosition.zoom) { m.setStyle(Cartes.style(this, styleUrl)) } } }
         item("🎯 Quêtes") { showQuests() }
         item("🏠 Boutique") { shop() }
@@ -196,7 +196,8 @@ class MainActivity : Activity() {
     override fun onStart() { super.onStart(); mapView.onStart() }
     override fun onResume() {
         super.onResume(); mapView.onResume()
-        Store.onChange = { refresh(); if (follow) center() }
+        var vue = Store.position
+        Store.onChange = { refresh(); if (follow && vue != Store.position) { vue = Store.position; center() } }
         refresh()
     }
     override fun onPause() { Store.onChange = null; mapView.onPause(); super.onPause() }
