@@ -24,7 +24,7 @@ jobs:
 
       - name: Create Gradle Wrapper
         run: |
-          gradle wrapper --gradle-version 8.9
+          gradle wrapper --gradle-version 8.13
           chmod +x gradlew
 
       - name: Build Debug APK

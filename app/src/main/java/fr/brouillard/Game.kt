@@ -65,12 +65,28 @@ object Game {
     }
 
     fun houses(c: Context) = set(c, "maisons")
-    fun coins(c: Context) = set(c, "faites").size - 10 * houses(c).size
+    val prix = linkedMapOf("🏠" to 10, "🌳" to 3, "🗼" to 20)
+    val themes = listOf("Noir" to 0xFF000000.toInt(), "Nuit" to 0xFF0D1B3D.toInt(), "Forêt" to 0xFF0F2E1D.toInt())
+    fun theme(c: Context) = themes[prefs(c).getInt("theme", 0)].second
 
-    fun place(c: Context, cell: Pair<Int, Int>): Boolean {
+    /** 1 pièce par ville visitée + 1 pièce tous les 5 km de rues. */
+    fun coins(c: Context) = set(c, "faites").size + (Profil.km(c) / 5).toInt() -
+        houses(c).sumOf { prix[it.split(",").getOrNull(2)] ?: 10 } - 5 * set(c, "themes").size
+
+    fun choisirTheme(c: Context, i: Int): Boolean {
+        val nom = themes[i].first
+        if (i > 0 && nom !in set(c, "themes")) {
+            if (coins(c) < 5) return false
+            prefs(c).edit().putStringSet("themes", set(c, "themes") + nom).apply()
+        }
+        prefs(c).edit().putInt("theme", i).apply()
+        return true
+    }
+
+    fun place(c: Context, cell: Pair<Int, Int>, objet: String): Boolean {
         val k = "${cell.first},${cell.second}"
-        if (coins(c) < 10 || cell !in Store.cells || k in houses(c)) return false
-        prefs(c).edit().putStringSet("maisons", houses(c) + k).apply()
+        if (coins(c) < prix.getValue(objet) || !Rues.covered(Store.center(cell)) || houses(c).any { it == k || it.startsWith("$k,") }) return false
+        prefs(c).edit().putStringSet("maisons", houses(c) + "$k,$objet").apply()
         return true
     }
 }
