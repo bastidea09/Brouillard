@@ -1,34 +1,23 @@
 # Brouillard
 
-Application Android simple style "brouillard de guerre" / fog of war.
+Application Android d'exploration avec une carte et un brouillard de guerre : les cases visitées se dévoilent au fil des déplacements GPS.
 
-Les zones que tu parcours s'affichent progressivement sur un fond noir.
+## Fonctionnalités
 
-## Fonctionnalités (v1)
+- Enregistrement du trajet par GPS avec une notification pendant le suivi
+- Sauvegarde locale des cases explorées
+- Carte détaillée et cartes téléchargeables pour une utilisation hors ligne
+- Quêtes de découverte de villes, pièces et maisons à placer sur les cases explorées
 
-- Fond noir
-- Enregistrement GPS uniquement quand l'application est ouverte
-- Découpage en cases d'environ 20 mètres
-- Sauvegarde des zones visitées
-- Boutons Démarrer / Arrêter + Zoom + Effacer
+## Compiler l'APK
 
-## Comment compiler l'APK (depuis ton téléphone)
+1. Ouvre l'onglet **Actions** du dépôt GitHub.
+2. Lance le workflow **Build APK** avec **Run workflow**.
+3. Une fois la compilation terminée, télécharge l'artefact `Brouillard-debug`.
+4. Installe `app-debug.apk` sur ton téléphone.
 
-1. Crée un **nouveau dépôt** sur GitHub (ex: `Brouillard`)
-2. Upload tous les fichiers de ce projet dedans
-3. Va dans l'onglet **Actions**
-4. Lance le workflow **Build APK**
-5. Quand c'est fini, télécharge l'artefact `Brouillard-debug`
-6. Installe l'`app-debug.apk` sur ton téléphone
+## Première utilisation
 
-### Première utilisation
-
-- Accepte la permission de localisation
-- Appuie sur **Démarrer**
-- Marche un peu dehors
-- Les cases grises apparaissent là où tu es passé
-
-## Notes
-
-- L'enregistrement s'arrête quand tu quittes l'application (version simple)
-- Plus tard on pourra ajouter le suivi en arrière-plan + vraie carte
+- Autorise l'accès à la localisation précise et aux notifications.
+- Appuie sur **Démarrer** pour lancer le suivi.
+- La carte détaillée et les quêtes nécessitent une connexion internet. Les cartes téléchargées peuvent ensuite être utilisées hors ligne.
