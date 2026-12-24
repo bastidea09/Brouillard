@@ -91,7 +91,7 @@ class MainActivity : Activity() {
             addView(fog)
             addView(stats, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
             addView(TextView(this@MainActivity).apply { text = "© OpenStreetMap · OpenFreeMap"; textSize = 10f; setTextColor(0xFFBBBBBB.toInt()) },
-                FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(60); marginEnd = dp(8) })
+                FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(125); marginEnd = dp(8) })
             addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         })
         mapView.getMapAsync { m ->
