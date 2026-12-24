@@ -99,7 +99,7 @@ object Rues {
                         Thread.sleep(1500)
                     }
                 } catch (e: Exception) {
-                    signaler("Erreur : ${e.javaClass.simpleName} ${e.message?.take(80)}")
+                    signaler("Nouvel essai dans 30 s : ${e.message?.take(60)}")
                     Thread.sleep(30000)
                     continue
                 }
@@ -112,11 +112,13 @@ object Rues {
     private class Way(val rue: Rue, val nom: String)
 
     fun requete(q: String): org.json.JSONArray {
-        val c = URL("https://overpass.private.coffee/api/interpreter").openConnection() as HttpURLConnection
+        val c = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 30000
         c.doOutput = true
-        c.setRequestProperty("User-Agent", "Brouillard/1.0 (appli personnelle)")
+        c.setRequestProperty("User-Agent", "Brouillard/1.0 (fr.brouillard, test personnel)")
+        c.setRequestProperty("Accept", "*/*")
         c.outputStream.use { it.write(("data=" + URLEncoder.encode("[out:json][timeout:25];$q", "UTF-8")).toByteArray()) }
+        if (c.responseCode != 200) throw java.io.IOException("serveur occupé ou refus (code ${c.responseCode})")
         return JSONObject(c.inputStream.bufferedReader().use { it.readText() }).getJSONArray("elements")
     }
 
