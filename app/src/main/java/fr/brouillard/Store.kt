@@ -8,9 +8,11 @@ import kotlin.math.max
 
 /** Carrés visités d'environ 22 m, gardés sur le téléphone. */
 object Store {
-    private const val DLAT = 0.0002
-    private const val DLON = 0.00027
-    val cells = HashSet<Pair<Int, Int>>()
+    const val DLAT = 0.0002
+    const val DLON = 0.00027
+    val cells = LinkedHashSet<Pair<Int, Int>>()
+    var position: Pair<Double, Double>? = null
+    var target: Pair<Double, Double>? = null
     var onChange: (() -> Unit)? = null
     private var file: File? = null
 
@@ -40,6 +42,7 @@ object Store {
             val c = floor(lat / DLAT).toInt() to floor(lon / DLON).toInt()
             if (cells.add(c)) file?.appendText("${c.first},${c.second}\n")
         }
+        position = lat2 to lon2
         onChange?.invoke()
     }
 }
