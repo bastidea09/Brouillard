@@ -11,10 +11,11 @@ import android.os.Build
 import android.os.IBinder
 
 class TrackingService : Service() {
+    companion object { var running = false }
     private var last: Location? = null
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) {
-            if (l.accuracy > 30f) return
+            if (l.accuracy > 40f) return
             val p = last?.takeIf { it.distanceTo(l) < 200f } ?: l
             Store.addPath(p.latitude, p.longitude, l.latitude, l.longitude)
             last = l
@@ -28,6 +29,7 @@ class TrackingService : Service() {
     override fun onCreate() {
         super.onCreate()
         Store.load(this)
+        running = true
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("gps", "Exploration", NotificationManager.IMPORTANCE_LOW))
         val n = Notification.Builder(this, "gps")
@@ -41,6 +43,7 @@ class TrackingService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         getSystemService(LocationManager::class.java).removeUpdates(listener)
         super.onDestroy()
     }

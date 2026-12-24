@@ -40,7 +40,7 @@ object Game {
         val list = f.readLines().map {
             val p = it.split("\t")
             City(p[1], p[4].toDouble(), p[5].toDouble())
-        }.sortedBy {
+        }.filter { !it.name.matches(Regex(".* \\d{1,2}")) }.sortedBy {
             Location.distanceBetween(start[0].toDouble(), start[1].toDouble(), it.lat, it.lon, d)
             d[0]
         }.take(60).shuffled(Random(year())).take(10)
@@ -57,7 +57,10 @@ object Game {
             val d = FloatArray(1)
             Location.distanceBetween(l.latitude, l.longitude, city.lat, city.lon, d)
             if (d[0] < 2000 && !isDone(c, city))
+            {
                 prefs(c).edit().putStringSet("faites", set(c, "faites") + key(city)).apply()
+                android.widget.Toast.makeText(c, "🎉 ${city.name} : +1 pièce", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 
