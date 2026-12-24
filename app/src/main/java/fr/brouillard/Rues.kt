@@ -24,6 +24,13 @@ object Rues {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var dir: File
     private var loaded = false
+    /** Ce que fait la recherche de rues, affiché à l'écran. */
+    @Volatile var etat = ""
+
+    private fun signaler(t: String) {
+        etat = t
+        Handler(Looper.getMainLooper()).post { Store.onChange?.invoke() }
+    }
 
     private fun texte(p: Pair<Double, Double>) = "${p.first},${p.second}"
     private fun point(t: String) = t.split(",").let { it[0].toDouble() to it[1].toDouble() }
@@ -86,9 +93,18 @@ object Rues {
             while (true) {
                 val p = synchronized(this) { attente.firstOrNull() } ?: break
                 try {
-                    if (!covered(p)) { chercher(p); Thread.sleep(1500) }
-                } catch (e: Exception) { break } // pas de réseau : on réessaiera
+                    if (!covered(p)) {
+                        signaler("Recherche : ${synchronized(this) { attente.size }} point(s)")
+                        chercher(p)
+                        Thread.sleep(1500)
+                    }
+                } catch (e: Exception) {
+                    signaler("Erreur : ${e.javaClass.simpleName} ${e.message?.take(80)}")
+                    Thread.sleep(30000)
+                    continue
+                }
                 synchronized(this) { attente.removeAt(0); save() }
+                signaler("")
             }
         }
     }
