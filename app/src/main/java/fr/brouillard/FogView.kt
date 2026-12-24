@@ -16,35 +16,32 @@ class FogView(c: Context) : View(c) {
 
     override fun onDraw(canvas: Canvas) {
         val save = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        canvas.drawColor(Color.BLACK)
+        canvas.drawColor(Game.theme(context))
         map?.let { m ->
-            fun point(y: Int, x: Int) = m.projection.toScreenLocation(LatLng(y * Store.DLAT, x * Store.DLON))
             val b = m.projection.visibleRegion.latLngBounds
-            val south = floor(b.latitudeSouth / Store.DLAT).toInt()
-            val north = floor(b.latitudeNorth / Store.DLAT).toInt() + 1
-            val west = floor(b.longitudeWest / Store.DLON).toInt()
-            val east = floor(b.longitudeEast / Store.DLON).toInt() + 1
-            // Quadrillage seulement si les cases sont assez grandes à l'écran
-            if (point(south, west + 1).x - point(south, west).x >= 14f) {
-                for (x in west..east) point(south, x).x.let { canvas.drawLine(it, 0f, it, height.toFloat(), line) }
-                for (y in south..north) point(y, west).y.let { canvas.drawLine(0f, it, width.toFloat(), it, line) }
+            val street = Paint(hole).apply {
+                style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+                strokeWidth = max(5f, (20.0 / m.projection.getMetersPerPixelAtLatitude(b.center.latitude)).toFloat())
             }
-            for ((y, x) in Store.cells) {
-                if (y < south - 1 || y > north || x < west - 1 || x > east) continue
-                val low = point(y, x)
-                val high = point(y + 1, x + 1)
-                // Au moins 4 px pour voir le trajet en dézoomant
-                canvas.drawRect(low.x - 0.5f, high.y - 0.5f, max(high.x, low.x + 4f) + 0.5f, max(low.y, high.y + 4f) + 0.5f, hole)
+            for (r in Rues.liste) {
+                if (r.n < b.latitudeSouth || r.s > b.latitudeNorth || r.e < b.longitudeWest || r.w > b.longitudeEast) continue
+                val path = Path()
+                r.points.forEachIndexed { i, q ->
+                    val p = m.projection.toScreenLocation(LatLng(q.first, q.second))
+                    if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+                }
+                canvas.drawPath(path, street)
             }
         }
         canvas.restoreToCount(save)
         map?.let { m ->
             for (h in Game.houses(context)) {
-                val (y, x) = h.split(",").map { it.toInt() }
+                val t = h.split(",")
+                val y = t[0].toInt(); val x = t[1].toInt()
                 val (lat, lon) = Store.center(y to x)
                 val p = m.projection.toScreenLocation(LatLng(lat, lon))
                 val size = max(36f, (30.0 / m.projection.getMetersPerPixelAtLatitude(lat)).toFloat())
-                canvas.drawText("\uD83C\uDFE0", p.x, p.y + size / 3, Paint().apply { textSize = size; textAlign = Paint.Align.CENTER })
+                canvas.drawText(t.getOrNull(2) ?: "\uD83C\uDFE0", p.x, p.y + size / 3, Paint().apply { textSize = size; textAlign = Paint.Align.CENTER })
             }
         }
         map?.let { m ->

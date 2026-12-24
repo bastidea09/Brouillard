@@ -19,6 +19,7 @@ class MainActivity : Activity() {
     private lateinit var fog: FogView
     private val styleUrl = "https://tiles.openfreemap.org/styles/liberty"
     private var placing = false
+    private var objet = "🏠"
 
     private lateinit var stats: TextView
     private lateinit var track: Button
@@ -31,13 +32,13 @@ class MainActivity : Activity() {
     }
 
     private fun button(label: String, color: Int = 0xF0263238.toInt(), action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 14f; setTextColor(-1)
+        text = label; isAllCaps = false; textSize = 12f; setPadding(0, 0, 0, 0); setTextColor(-1)
         background = pill(color); stateListAnimator = null
         setOnClickListener { action() }
     }
 
     private fun refresh() {
-        stats.text = "🧭 ${Store.cells.size} cases   🪙 ${Game.coins(this)}"
+        stats.text = "🧭 ${Rues.liste.size} tronçons   🪙 ${Game.coins(this)}"
         track.text = if (TrackingService.running) "⏹ Arrêter" else "▶ Explorer"
         track.background = pill(if (TrackingService.running) 0xFFC62828.toInt() else 0xFF2E7D32.toInt())
         fog.invalidate()
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         MapLibre.getInstance(this)
         Store.load(this)
+        Rues.load(this)
         mapView = MapView(this)
         mapView.onCreate(state)
         fog = FogView(this)
@@ -71,6 +73,12 @@ class MainActivity : Activity() {
         item("🗺 Cartes") { mapView.getMapAsync { m -> Cartes.show(this, styleUrl, m.projection.visibleRegion.latLngBounds, m.cameraPosition.zoom) { m.setStyle(Cartes.style(this, styleUrl)) } } }
         item("🎯 Quêtes") { showQuests() }
         item("🏠 Boutique") { shop() }
+        item("🏆 Profil") { Profil.show(this) }
+        item("✨ Plus") { Plus.menu(this) { lat, lon ->
+            Store.target = lat to lon; follow = false
+            mapView.getMapAsync { it.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 15.0)) }
+        } }
+        if (Social.ACTIF) item("👥 Amis") { Social.show(this) }
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, dp(8), dp(10))
             addView(button("◎") { follow = true; center() }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { gravity = Gravity.END; bottomMargin = dp(8) })
@@ -82,6 +90,8 @@ class MainActivity : Activity() {
             addView(mapView)
             addView(fog)
             addView(stats, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
+            addView(TextView(this@MainActivity).apply { text = "© OpenStreetMap · OpenFreeMap"; textSize = 10f; setTextColor(0xFFBBBBBB.toInt()) },
+                FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(60); marginEnd = dp(8) })
             addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         })
         mapView.getMapAsync { m ->
@@ -99,9 +109,9 @@ class MainActivity : Activity() {
             m.addOnMapClickListener { p ->
                 val active = placing
                 if (active) {
-                    val ok = Game.place(this, Store.cellAt(p.latitude, p.longitude))
+                    val ok = Game.place(this, Store.cellAt(p.latitude, p.longitude), objet)
                     if (ok) { placing = false; refresh() }
-                    toast(if (ok) "Maison posée !" else "Touche une case explorée et libre")
+                    toast(if (ok) "Objet posé !" else "Touche une rue découverte")
                 }
                 active
             }
@@ -144,12 +154,18 @@ class MainActivity : Activity() {
     }
 
     private fun shop() {
-        val d = dialog("Boutique", "Maison : 10 pièces\nTu as ${Game.coins(this)} pièce(s).")
-        if (Game.coins(this) >= 10) d.setNegativeButton("Placer une maison") { _, _ ->
-            placing = true
-            toast("Touche une case explorée")
-        }
-        d.show()
+        val objets = Game.prix.keys.toList()
+        val labels = (objets.map { "$it  ${Game.prix[it]} pièces" } +
+            Game.themes.map { "🎨 Thème ${it.first}" + if (it.first == "Noir") "" else " (5 pièces)" }).toTypedArray()
+        android.app.AlertDialog.Builder(this).setTitle("Boutique · ${Game.coins(this)} pièce(s)")
+            .setItems(labels) { _, i ->
+                if (i >= objets.size) {
+                    if (!Game.choisirTheme(this, i - objets.size)) toast("Pas assez de pièces")
+                    refresh()
+                } else if (Game.coins(this) < Game.prix.getValue(objets[i])) toast("Pas assez de pièces")
+                else { objet = objets[i]; placing = true; toast("Touche une rue découverte") }
+            }
+            .setPositiveButton("Fermer", null).show()
     }
 
     private fun start() {
@@ -165,6 +181,16 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) start()
+    }
+
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        val uri = data?.data ?: return
+        if (res != RESULT_OK) return
+        try {
+            if (req == 10) { Profil.export(this, uri); toast("Sauvegarde créée") }
+            if (req == 11) Profil.restore(this, uri)
+            if (req == 12) Plus.importer(this, uri)
+        } catch (e: Exception) { toast("Échec de la sauvegarde ou restauration") }
     }
 
     override fun onStart() { super.onStart(); mapView.onStart() }
